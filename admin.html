@@ -39,6 +39,19 @@
   .btn-add{ background:var(--gold); color:var(--ink); border:none; padding:10px 18px; border-radius:8px; font-weight:700; cursor:pointer; margin-top:10px; }
   .active-toggle{ display:flex; align-items:center; gap:6px; }
   .table-scroll{ overflow-x:auto; }
+  .sq-cats{ display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:6px 16px; margin:12px 0; }
+  .sq-cats label{ display:flex; align-items:center; gap:8px; font-size:0.9rem; }
+  .sq-cats input{ width:auto; }
+  .sq-actions{ display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-top:10px; }
+  .sq-actions button{ border:none; border-radius:8px; padding:10px 16px; font-weight:700; cursor:pointer; }
+  .sq-primary{ background:var(--green); color:#fff; }
+  .sq-secondary{ background:#fff; color:var(--ink); border:1px solid var(--line) !important; }
+  #sqMsg{ font-size:0.88rem; margin-top:10px; }
+  #sqMsg.err{ color:var(--terracotta); }
+  .sq-note{ font-size:0.85rem; color:#5c6b76; margin:0 0 4px; }
+  .badge-sq{ display:inline-block; font-family:'IBM Plex Mono'; font-size:0.65rem; background:var(--navy); color:var(--gold-bright); padding:2px 6px; border-radius:4px; margin-top:4px; }
+  .badge-off{ background:#8a2d1b; color:#fff; }
+  input[readonly], textarea[readonly], select:disabled{ background:#f1efe8; color:#5c6b76; }
 </style>
 </head>
 <body>
@@ -59,6 +72,18 @@
     <button onclick="logout()">Log out</button>
   </header>
   <main>
+    <div class="panel" id="squarePanel">
+      <h2>Square sync</h2>
+      <p class="sq-note">Tick the Square categories that are café items. Names, descriptions, prices and photos come from Square. Notes and the Active switch stay here. Items switched off in Square are hidden from customers.</p>
+      <div class="sq-cats" id="sqCats">Loading Square categories…</div>
+      <div class="sq-actions">
+        <button class="sq-secondary" onclick="saveSquareCategories()">Save categories</button>
+        <button class="sq-primary" id="sqSyncBtn" onclick="syncSquare()">Sync now</button>
+        <span id="sqLast" class="sq-note"></span>
+      </div>
+      <div id="sqMsg"></div>
+    </div>
+
     <div class="panel">
       <h2>Categories</h2>
       <div class="table-scroll">
@@ -100,7 +125,7 @@ async function checkSession(){
   if (session){ showApp(); } else { showLogin(); }
 }
 function showLogin(){ document.getElementById('loginScreen').style.display='block'; document.getElementById('app').style.display='none'; }
-function showApp(){ document.getElementById('loginScreen').style.display='none'; document.getElementById('app').style.display='block'; loadAll(); }
+function showApp(){ document.getElementById('loginScreen').style.display='none'; document.getElementById('app').style.display='block'; loadAll(); loadSquarePanel(); }
 
 async function doLogin(){
   const email = document.getElementById('loginEmail').value.trim();
@@ -164,20 +189,21 @@ function renderItems(){
   document.getElementById('itemBody').innerHTML = items.map(i => `
     <tr data-id="${i.id}">
       <td style="width:120px;">
-        <select data-field="category_id">
+        <select data-field="category_id" ${i.square_variation_id?'disabled title="Managed in Square"':''}>
           ${categories.map(c => `<option value="${c.id}" ${c.id===i.category_id?'selected':''}>${c.name}</option>`).join('')}
         </select>
       </td>
-      <td><input value="${i.name}" data-field="name"></td>
-      <td><textarea data-field="description">${i.description||''}</textarea></td>
-      <td style="width:80px;"><input type="number" step="0.01" value="${(i.price_cents/100).toFixed(2)}" data-field="price"></td>
+      <td><input value="${esc(i.name)}" data-field="name" ${i.square_variation_id?'readonly title="Managed in Square"':''}>
+        ${i.square_variation_id ? `<span class="badge-sq ${i.square_available?'':'badge-off'}">${i.square_available?'SQUARE':'OFF IN SQUARE'}</span>` : ''}</td>
+      <td><textarea data-field="description" ${i.square_variation_id?'readonly title="Managed in Square"':''}>${esc(i.description||'')}</textarea></td>
+      <td style="width:80px;"><input type="number" step="0.01" value="${(i.price_cents/100).toFixed(2)}" data-field="price" ${i.square_variation_id?'readonly title="Managed in Square"':''}></td>
       <td><input value="${i.image_url||''}" data-field="image_url" title="${(i.image_url||'').replace(/"/g,'&quot;')}"></td>
       <td><input value="${i.notes||''}" data-field="notes"></td>
       <td class="active-toggle"><input type="checkbox" ${i.active?'checked':''} data-field="active"></td>
       <td>
         <div class="row-actions">
           <button class="btn-save" onclick="saveItem('${i.id}', this)">Save</button>
-          <button class="btn-delete" onclick="deleteItem('${i.id}')">Delete</button>
+          ${i.square_variation_id ? '' : `<button class="btn-delete" onclick="deleteItem('${i.id}')">Delete</button>`}
         </div>
       </td>
     </tr>`).join('');
@@ -186,7 +212,14 @@ function renderItems(){
 async function saveItem(id, btn){
   const tr = btn.closest('tr');
   const raw = collectRow(tr);
-  const patch = {
+  const current = items.find(x => x.id === id) || {};
+  // Items synced from Square: name, description, price and category belong to Square
+  const patch = current.square_variation_id ? {
+    image_url: raw.image_url,
+    notes: raw.notes,
+    active: raw.active,
+    updated_at: new Date().toISOString()
+  } : {
     category_id: raw.category_id,
     name: raw.name,
     description: raw.description,
@@ -211,6 +244,77 @@ async function addItemRow(){
     image_url: '', notes: '', active: true, sort_order: items.length + 1
   });
   loadAll();
+}
+
+// ---------- Square sync ----------
+function esc(v){ return String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+async function squareCall(payload){
+  const { data: { session } } = await supabaseClient.auth.getSession();
+  if (!session) throw new Error('Please log in again.');
+  let res;
+  try {
+    res = await fetch('/api/square-sync', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + session.access_token },
+      body: JSON.stringify(payload)
+    });
+  } catch (e){ throw new Error('Could not reach the server. Square sync only works on the live website.'); }
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(json.error || ('Request failed (' + res.status + ')'));
+  return json;
+}
+
+function sqMessage(text, isError){
+  const el = document.getElementById('sqMsg');
+  el.textContent = text || '';
+  el.className = isError ? 'err' : '';
+}
+
+function describeSync(r){
+  const when = new Date(r.at).toLocaleString('en-AU');
+  return `Last sync ${when}: ${r.added} added, ${r.updated} updated, ${r.hidden} hidden.`;
+}
+
+async function loadSquarePanel(){
+  try {
+    const st = await squareCall({ action: 'status' });
+    const box = document.getElementById('sqCats');
+    if (!st.categories.length){ box.textContent = 'No categories found in Square.'; }
+    else {
+      box.innerHTML = st.categories.map(c =>
+        `<label><input type="checkbox" value="${esc(c.id)}" ${st.selected.includes(c.id)?'checked':''}> ${esc(c.name)}</label>`).join('');
+    }
+    document.getElementById('sqLast').textContent = st.last ? describeSync(st.last) : 'Not synced yet.';
+    if (st.environment === 'sandbox') sqMessage('Connected to Square SANDBOX (test data).');
+  } catch (e){
+    document.getElementById('sqCats').textContent = '';
+    sqMessage(e.message, true);
+  }
+}
+
+function selectedSquareCategories(){
+  return [...document.querySelectorAll('#sqCats input:checked')].map(i => i.value);
+}
+
+async function saveSquareCategories(){
+  try { await squareCall({ action: 'save-categories', ids: selectedSquareCategories() }); sqMessage('Categories saved.'); }
+  catch (e){ sqMessage(e.message, true); }
+}
+
+async function syncSquare(){
+  const btn = document.getElementById('sqSyncBtn');
+  btn.disabled = true; btn.textContent = 'Syncing…'; sqMessage('');
+  try {
+    await squareCall({ action: 'save-categories', ids: selectedSquareCategories() });
+    const r = await squareCall({ action: 'sync' });
+    document.getElementById('sqLast').textContent = describeSync(r);
+    let msg = `Done. ${r.available} of ${r.total} items are available in Square.`;
+    if (r.skipped && r.skipped.length) msg += ' Skipped (no fixed price): ' + r.skipped.join('; ');
+    sqMessage(msg);
+    loadAll();
+  } catch (e){ sqMessage(e.message, true); }
+  btn.disabled = false; btn.textContent = 'Sync now';
 }
 
 checkSession();
