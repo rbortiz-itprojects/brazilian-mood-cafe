@@ -34,6 +34,7 @@
     border-bottom:3px solid var(--gold);
   }
   header.top img.logo{ height:96px; width:auto; display:block; margin:0 auto 6px; }
+  header.top .logo-text{ font-family:'Fraunces', serif; font-weight:700; font-size:2rem; color:var(--gold-bright); margin:10px 0 8px; }
   header.top::after{
     content:"";
     position:absolute; left:0; right:0; bottom:-1px; height:14px;
@@ -122,28 +123,53 @@
   }
   .drawer-foot{ padding:16px 20px 24px; border-top:1px solid var(--line); }
   .total-row{ display:flex; justify-content:space-between; font-family:'IBM Plex Mono'; font-weight:600; margin-bottom:14px; font-size:1.05rem; }
-  input[type=text], input[type=tel]{
+  input[type=text]{
     width:100%; padding:11px 12px; border:1px solid var(--line); border-radius:8px;
-    font-family:'Work Sans'; font-size:0.95rem; margin-bottom:10px;
+    font-family:'Work Sans'; font-size:0.95rem; margin-bottom:14px;
   }
-  label.checkbox{ display:flex; align-items:center; gap:8px; font-size:0.85rem; margin-bottom:14px; }
   button.primary{
     width:100%; background:var(--green); color:#fff; border:none; border-radius:10px;
     padding:14px; font-weight:700; font-size:1rem; cursor:pointer; font-family:'Work Sans';
   }
   button.primary:disabled{ opacity:0.5; cursor:not-allowed; }
-  #confirmScreen{ text-align:center; padding:60px 24px; }
-  #confirmScreen h2{ font-family:'Fraunces'; }
-  #confirmScreen .stamp{
-    font-family:'IBM Plex Mono'; background:var(--gold-bright); color:var(--ink);
-    display:inline-block; padding:8px 18px; border-radius:8px; margin:16px 0; font-weight:600;
+
+  /* Live order status */
+  #statusScreen{ display:none; max-width:520px; margin:0 auto; padding:24px 16px 40px; }
+  .status-card{
+    background:#fff; border:2px solid var(--blue); border-radius:var(--radius);
+    padding:28px 20px; text-align:center; transition:background 0.4s ease, border-color 0.4s ease;
   }
+  .status-card[data-state="in_preparation"]{ border-color:var(--gold-bright); }
+  .status-card[data-state="done"]{ background:var(--green); border-color:var(--gold-bright); color:#fff; }
+  .status-card[data-state="cancelled"]{ border-color:#A8321E; }
+  .status-hello{ margin:0 0 6px; font-size:1rem; }
+  .status-card .stamp{
+    font-family:'IBM Plex Mono'; background:var(--gold-bright); color:var(--ink);
+    display:inline-block; padding:6px 16px; border-radius:8px; margin:6px 0 14px; font-weight:600; font-size:0.9rem;
+  }
+  .status-icon{ font-size:3.4rem; line-height:1; margin:6px 0; }
+  .status-title{ font-family:'Fraunces', serif; font-size:1.7rem; margin:6px 0; }
+  .status-text{ margin:0 0 18px; font-size:1rem; line-height:1.4; }
+  ol.steps{ list-style:none; display:flex; justify-content:space-between; gap:6px; padding:0; margin:0 0 18px; }
+  ol.steps li{
+    flex:1; font-family:'IBM Plex Mono'; font-size:0.72rem; text-transform:uppercase; letter-spacing:0.03em;
+    padding:10px 4px; border-radius:8px; background:rgba(12,47,79,0.07); color:#6a7883;
+  }
+  ol.steps li.complete{ background:rgba(30,107,60,0.15); color:var(--green); }
+  ol.steps li.current{ background:var(--navy); color:var(--gold-bright); font-weight:600; }
+  .status-card[data-state="done"] ol.steps li{ background:rgba(255,255,255,0.2); color:#fff; }
+  .status-card[data-state="done"] ol.steps li.current{ background:#fff; color:var(--green); }
+  .status-foot{ font-size:0.8rem; color:#5c6b76; margin:0 0 4px; }
+  .status-card[data-state="done"] .status-foot{ color:rgba(255,255,255,0.85); }
+  #newOrderBtn{ display:none; margin-top:14px; background:var(--navy); }
+  .status-card[data-state="done"] #newOrderBtn{ background:#fff; color:var(--green); }
 </style>
 </head>
 <body>
 
 <header class="top">
-  <img class="logo" src="logo.png" alt="Brazilian Mood, authentic taste">
+  <img class="logo" src="logo.png" alt="Brazilian Mood, authentic taste" onerror="this.style.display='none';document.getElementById('logoText').style.display='block';">
+  <div class="logo-text" id="logoText" style="display:none;">Brazilian Mood</div>
   <h1>Brazilian Mood</h1>
   <div class="table-tag" id="tableTag">Table —</div>
 </header>
@@ -169,21 +195,26 @@
   <div class="drawer-body" id="cartLines"></div>
   <div class="drawer-foot" id="checkoutForm">
     <div class="total-row"><span>Total</span><span id="drawerTotal">$0.00</span></div>
-    <input type="text" id="custName" placeholder="Your first name *" required>
-    <input type="tel" id="custPhone" placeholder="Mobile number (optional, for SMS updates)" inputmode="tel">
-    <label class="checkbox">
-      <input type="checkbox" id="smsOptIn">
-      Text me updates about my order
-    </label>
+    <input type="text" id="custName" placeholder="Your first name *" required autocomplete="given-name">
     <button class="primary" id="sendOrderBtn" onclick="submitOrder()">Send order to the kitchen</button>
   </div>
 </div>
 
-<div id="confirmScreen" style="display:none;">
-  <h2>Order sent! 🎉</h2>
-  <p>The kitchen has your order.</p>
-  <div class="stamp" id="orderRef"></div>
-  <p>Take a seat and relax. We'll let you know when it's ready.</p>
+<div id="statusScreen">
+  <div class="status-card" id="statusCard" data-state="checking">
+    <p class="status-hello" id="statusHello"></p>
+    <div class="stamp" id="orderRef"></div>
+    <div class="status-icon" id="statusIcon">⏳</div>
+    <h2 class="status-title" id="statusTitle">Checking your order…</h2>
+    <p class="status-text" id="statusText"></p>
+    <ol class="steps" id="statusSteps">
+      <li data-step="new">Received</li>
+      <li data-step="in_preparation">Preparing</li>
+      <li data-step="done">Ready</li>
+    </ol>
+    <p class="status-foot" id="statusFoot">This page updates by itself. Please keep it open.</p>
+    <button class="primary" id="newOrderBtn" onclick="startNewOrder()">Order something else</button>
+  </div>
 </div>
 
 <script src="config.js"></script>
@@ -191,18 +222,24 @@
 let categories = [];
 let items = [];
 let cart = {}; // menu_item_id -> {item, qty, notes}
+let currentView = 'menu';
 const params = new URLSearchParams(location.search);
 const tableNumber = params.get('table') || '?';
 document.getElementById('tableTag').textContent = `Table ${tableNumber}`;
 
-// Turns 0412 345 678 into +61412345678 (needed for SMS delivery)
-function normalisePhone(raw){
-  let d = raw.replace(/[^\d+]/g, '');
-  if (d.startsWith('+')) return d;
-  if (d.startsWith('0')) return '+61' + d.slice(1);
-  if (d.startsWith('61')) return '+' + d;
-  return d;
-}
+// ---------- Small helpers ----------
+const SAVE_KEY = 'bm_order', NAME_KEY = 'bm_name', CART_KEY = 'bm_cart_' + tableNumber;
+const POLL_MS = 5000;                  // how often the status screen checks the kitchen
+const KEEP_ORDER_MS = 3 * 60 * 60 * 1000; // remember an order for 3 hours
+const KEEP_DONE_MS = 30 * 60 * 1000;      // keep showing "Ready" for 30 minutes
+
+function esc(v){ return String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function lsGet(k){ try { return localStorage.getItem(k); } catch(e){ return null; } }
+function lsSet(k,v){ try { localStorage.setItem(k,v); } catch(e){} }
+function lsDel(k){ try { localStorage.removeItem(k); } catch(e){} }
+function ssGet(k){ try { return sessionStorage.getItem(k); } catch(e){ return null; } }
+function ssSet(k,v){ try { sessionStorage.setItem(k,v); } catch(e){} }
+function ssDel(k){ try { sessionStorage.removeItem(k); } catch(e){} }
 
 function money(cents){ return '$' + (cents/100).toFixed(2); }
 
@@ -211,6 +248,19 @@ function showMenuMessage(msg){
     `<p style="text-align:center;padding:48px 16px;color:#5c4b3f;">${msg}</p>`;
 }
 
+// ---------- Views ----------
+function showView(v){
+  currentView = v;
+  const menu = v === 'menu';
+  document.getElementById('menuRoot').style.display = menu ? '' : 'none';
+  document.getElementById('catNav').style.display = menu ? '' : 'none';
+  document.getElementById('statusScreen').style.display = menu ? 'none' : 'block';
+  closeDrawer();
+  refreshCartBar();
+  window.scrollTo(0, 0);
+}
+
+// ---------- Menu ----------
 async function loadMenu(){
   try {
     const { data: cats, error: e1 } = await supabaseClient.from('categories').select('*').eq('active', true).order('sort_order');
@@ -225,7 +275,7 @@ async function loadMenu(){
       showMenuMessage('The menu is empty right now. Please ask a staff member for help.');
       return;
     }
-    renderNav(); renderMenu();
+    renderNav(); renderMenu(); restoreCart();
   } catch (err){
     console.error('Menu load failed:', err);
     showMenuMessage('We couldn\'t connect to the menu. Please check your connection or ask a staff member for help.');
@@ -235,7 +285,7 @@ async function loadMenu(){
 function renderNav(){
   const nav = document.getElementById('catNav');
   nav.innerHTML = categories.map((c,i) =>
-    `<button data-id="${c.id}" class="${i===0?'active':''}" onclick="scrollToCat('${c.id}', this)">${c.name}</button>`
+    `<button data-id="${esc(c.id)}" class="${i===0?'active':''}" onclick="scrollToCat('${esc(c.id)}', this)">${esc(c.name)}</button>`
   ).join('');
 }
 
@@ -250,8 +300,8 @@ function renderMenu(){
   root.innerHTML = categories.map(c => {
     const catItems = items.filter(i => i.category_id === c.id);
     if (!catItems.length) return '';
-    return `<section class="category" id="cat-${c.id}">
-      <h2>${c.name}</h2>
+    return `<section class="category" id="cat-${esc(c.id)}">
+      <h2>${esc(c.name)}</h2>
       ${catItems.map(renderItem).join('')}
     </section>`;
   }).join('');
@@ -259,19 +309,38 @@ function renderMenu(){
 
 function renderItem(item){
   return `<div class="item-card">
-    ${item.image_url ? `<img src="${item.image_url}" alt="${item.name}">` : ''}
+    ${item.image_url ? `<img src="${esc(item.image_url)}" alt="${esc(item.name)}">` : ''}
     <div class="item-info">
-      <h3>${item.name}</h3>
-      ${item.description ? `<p class="desc">${item.description}</p>` : ''}
-      ${item.notes ? `<p class="notes">${item.notes}</p>` : ''}
+      <h3>${esc(item.name)}</h3>
+      ${item.description ? `<p class="desc">${esc(item.description)}</p>` : ''}
+      ${item.notes ? `<p class="notes">${esc(item.notes)}</p>` : ''}
       <div class="item-row-bottom">
         <span class="price">${money(item.price_cents)}</span>
-        <div id="ctrl-${item.id}">
-          <button class="add-btn" onclick="addToCart('${item.id}')">Add</button>
+        <div id="ctrl-${esc(item.id)}">
+          <button class="add-btn" onclick="addToCart('${esc(item.id)}')">Add</button>
         </div>
       </div>
     </div>
   </div>`;
+}
+
+// ---------- Cart ----------
+function saveCart(){
+  const slim = {};
+  Object.entries(cart).forEach(([id,l]) => { slim[id] = { qty: l.qty, notes: l.notes }; });
+  if (Object.keys(slim).length) ssSet(CART_KEY, JSON.stringify(slim)); else ssDel(CART_KEY);
+}
+// Keeps the cart if the page is refreshed (pull down to refresh)
+function restoreCart(){
+  let slim = null;
+  try { slim = JSON.parse(ssGet(CART_KEY) || 'null'); } catch(e){}
+  if (!slim) return;
+  Object.entries(slim).forEach(([id,l]) => {
+    const item = items.find(i => i.id === id);
+    if (item && l.qty > 0) cart[id] = { item, qty: l.qty, notes: l.notes || '' };
+  });
+  Object.keys(cart).forEach(refreshItemControl);
+  refreshCartBar();
 }
 
 function addToCart(id){
@@ -280,6 +349,7 @@ function addToCart(id){
   cart[id].qty++;
   refreshItemControl(id);
   refreshCartBar();
+  saveCart();
 }
 function changeQty(id, delta){
   if (!cart[id]) return;
@@ -288,6 +358,7 @@ function changeQty(id, delta){
   refreshItemControl(id);
   refreshCartBar();
   renderCartLines();
+  saveCart();
 }
 function refreshItemControl(id){
   const el = document.getElementById('ctrl-'+id);
@@ -310,7 +381,7 @@ function cartCount(){
 function refreshCartBar(){
   const bar = document.getElementById('cartBar');
   const n = cartCount();
-  bar.style.display = n > 0 ? 'flex' : 'none';
+  bar.style.display = (n > 0 && currentView === 'menu') ? 'flex' : 'none';
   document.getElementById('cartCount').textContent = n;
   document.getElementById('cartTotalTag').textContent = money(cartTotal());
   document.getElementById('drawerTotal').textContent = money(cartTotal());
@@ -324,16 +395,16 @@ function renderCartLines(){
     <div class="cart-line">
       <div style="flex:1;">
         <div style="display:flex;justify-content:space-between;">
-          <strong>${l.qty}x ${l.item.name}</strong>
+          <strong>${l.qty}x ${esc(l.item.name)}</strong>
           <span class="price">${money(l.item.price_cents * l.qty)}</span>
         </div>
         <input class="notes-input" placeholder="Any notes? (e.g. no sugar)"
-          value="${l.notes}" onchange="setNote('${id}', this.value)">
+          value="${esc(l.notes)}" onchange="setNote('${id}', this.value)">
       </div>
     </div>
   `).join('');
 }
-function setNote(id, val){ cart[id].notes = val; }
+function setNote(id, val){ cart[id].notes = val; saveCart(); }
 
 function openDrawer(){
   renderCartLines();
@@ -345,10 +416,9 @@ function closeDrawer(){
   document.getElementById('drawer').classList.remove('open');
 }
 
+// ---------- Sending the order ----------
 async function submitOrder(){
   const name = document.getElementById('custName').value.trim();
-  const phone = normalisePhone(document.getElementById('custPhone').value.trim());
-  const smsOptIn = document.getElementById('smsOptIn').checked;
   if (!name){ alert('Please enter your first name.'); return; }
   if (!cartCount()){ alert('Your order is empty.'); return; }
 
@@ -358,8 +428,8 @@ async function submitOrder(){
   const { data: order, error } = await supabaseClient.from('orders').insert({
     table_number: parseInt(tableNumber) || 0,
     customer_name: name,
-    customer_phone: phone || null,
-    sms_opt_in: smsOptIn && !!phone,
+    customer_phone: null,
+    sms_opt_in: false,
     total_cents: cartTotal(),
     status: 'new'
   }).select().single();
@@ -374,17 +444,143 @@ async function submitOrder(){
     quantity: l.qty,
     notes: l.notes || ''
   }));
-  await supabaseClient.from('order_items').insert(lineItems);
+  let { error: itemsError } = await supabaseClient.from('order_items').insert(lineItems);
+  if (itemsError){ ({ error: itemsError } = await supabaseClient.from('order_items').insert(lineItems)); }
+  if (itemsError){ alert('Your order was sent, but some details may be missing. Please tell a member of staff.'); }
 
-  closeDrawer();
-  document.querySelector('main').style.display = 'none';
-  document.getElementById('catNav').style.display = 'none';
-  document.getElementById('cartBar').style.display = 'none';
-  document.getElementById('confirmScreen').style.display = 'block';
-  document.getElementById('orderRef').textContent = 'ORDER #' + order.id.slice(0,8).toUpperCase();
+  btn.disabled = false; btn.textContent = 'Send order to the kitchen';
+  lsSet(NAME_KEY, name);
+  cart = {}; saveCart();
+  items.forEach(i => refreshItemControl(i.id));
+  refreshCartBar();
+
+  const saved = { id: order.id, table: tableNumber, name, at: Date.now() };
+  lsSet(SAVE_KEY, JSON.stringify(saved));
+  startTracking(saved, 'new');
 }
 
-loadMenu();
+// ---------- Live order status ----------
+let tracked = null, pollTimer = null, channel = null, lastStatus = null, missingCount = 0, seen = false;
+const baseTitle = document.title;
+
+const STATUS_COPY = {
+  checking:       { icon:'⏳', title:'Checking your order…', text:'' },
+  new:            { icon:'📨', title:'Order received',        text:'The kitchen has your order and will start on it shortly.' },
+  in_preparation: { icon:'👩‍🍳', title:'Being prepared',       text:'Your order is being made right now.' },
+  done:           { icon:'✅', title:'Your order is ready!',  text:'Enjoy! If you can\'t see it, please let a member of staff know.' },
+  cancelled:      { icon:'⚠️', title:'Order cancelled',       text:'Please speak to a member of staff.' },
+  unknown:        { icon:'❓', title:'We can\'t see your order status', text:'Please ask a member of staff.' }
+};
+
+function setStatusView(state){
+  const copy = STATUS_COPY[state] || STATUS_COPY.unknown;
+  document.getElementById('statusCard').dataset.state = state;
+  document.getElementById('statusIcon').textContent = copy.icon;
+  document.getElementById('statusTitle').textContent = copy.title;
+  document.getElementById('statusText').textContent = copy.text;
+  const order = ['new','in_preparation','done'];
+  const idx = order.indexOf(state);
+  document.querySelectorAll('#statusSteps li').forEach((li, i) => {
+    li.classList.toggle('complete', idx > i);
+    li.classList.toggle('current', idx === i);
+  });
+  document.getElementById('statusSteps').style.display = idx === -1 ? 'none' : 'flex';
+  document.getElementById('newOrderBtn').style.display = (state === 'done' || state === 'cancelled') ? 'block' : 'none';
+  document.title = state === 'done' ? '✅ Ready — Brazilian Mood' : baseTitle;
+}
+
+function setFoot(text){ document.getElementById('statusFoot').textContent = text; }
+function markUpdated(){
+  setFoot('Updated ' + new Date().toLocaleTimeString('en-AU') + ' · this page updates by itself, please keep it open.');
+}
+
+function startTracking(saved, knownStatus){
+  endTracking(true);
+  tracked = saved; lastStatus = null; missingCount = 0; seen = false;
+  document.getElementById('statusHello').textContent = saved.name ? 'Thanks, ' + saved.name + '!' : 'Thank you!';
+  document.getElementById('orderRef').textContent = 'ORDER #' + String(saved.id).slice(0,8).toUpperCase();
+  if (knownStatus){ lastStatus = knownStatus; setStatusView(knownStatus); } else { setStatusView('checking'); }
+  showView('status');
+  subscribeToOrder(saved.id);
+  pollTimer = setInterval(pollOnce, POLL_MS);
+  pollOnce();
+}
+
+function endTracking(keepSaved){
+  clearInterval(pollTimer); pollTimer = null;
+  if (channel){ try { supabaseClient.removeChannel(channel); } catch(e){} channel = null; }
+  tracked = null;
+  if (!keepSaved) lsDel(SAVE_KEY);
+  document.title = baseTitle;
+}
+
+function subscribeToOrder(id){
+  try {
+    channel = supabaseClient.channel('order-' + id)
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'orders', filter: 'id=eq.' + id }, p => {
+        if (tracked && tracked.id === id && p.new){ applyStatus(p.new.status, p.new.done_at); markUpdated(); }
+      })
+      .subscribe();
+  } catch(e){ /* polling below still keeps the screen up to date */ }
+}
+
+async function pollOnce(){
+  if (!tracked) return;
+  const id = tracked.id;
+  try {
+    const { data, error } = await supabaseClient.from('orders').select('status, done_at').eq('id', id).maybeSingle();
+    if (!tracked || tracked.id !== id) return;
+    if (error){ setFoot('Reconnecting…'); return; }
+    if (!data){
+      missingCount++;
+      if (seen){ endTracking(); showView('menu'); return; }
+      if (missingCount >= 3){ setStatusView('unknown'); setFoot('We could not find your order.'); }
+      return;
+    }
+    missingCount = 0; seen = true;
+    applyStatus(data.status, data.done_at);
+    markUpdated();
+  } catch(e){ setFoot('Reconnecting…'); }
+}
+
+function applyStatus(status, doneAt){
+  // An order finished a while ago: go back to the menu
+  if (lastStatus === null && status === 'done' && doneAt && Date.now() - new Date(doneAt).getTime() > KEEP_DONE_MS){
+    endTracking(); showView('menu'); return;
+  }
+  const changed = lastStatus !== null && lastStatus !== status;
+  lastStatus = status;
+  setStatusView(status);
+  if (changed && status === 'done' && navigator.vibrate){ try { navigator.vibrate([250,120,250,120,500]); } catch(e){} }
+}
+
+function startNewOrder(){
+  endTracking();
+  cart = {}; saveCart();
+  renderMenu();
+  refreshCartBar();
+  showView('menu');
+}
+
+// Check straight away when the phone wakes up or the page comes back
+document.addEventListener('visibilitychange', () => { if (!document.hidden) pollOnce(); });
+window.addEventListener('online', pollOnce);
+window.addEventListener('pageshow', pollOnce);
+
+// ---------- Start ----------
+(function init(){
+  const nm = lsGet(NAME_KEY);
+  if (nm) document.getElementById('custName').value = nm;
+
+  let saved = null;
+  try { saved = JSON.parse(lsGet(SAVE_KEY) || 'null'); } catch(e){}
+  if (saved && saved.id && saved.table === tableNumber && Date.now() - saved.at < KEEP_ORDER_MS){
+    startTracking(saved);   // reopen the live status instead of the menu
+  } else if (saved){
+    lsDel(SAVE_KEY);
+  }
+  loadMenu();
+})();
 </script>
 </body>
 </html>
