@@ -2,42 +2,179 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Table QR codes — Brazilian Mood</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700&family=Work+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
 <style>
-  body{ font-family:sans-serif; background:#f2f2f2; padding:24px; }
-  .grid{ display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:20px; }
-  .card{ background:#fff; border-radius:12px; padding:16px; text-align:center; box-shadow:0 1px 4px rgba(0,0,0,0.1); }
-  .card h2{ margin:6px 0; }
-  .card img.qr{ width:180px; height:180px; }
-  .card img.logo{ height:70px; width:auto; background:#0C2F4F; padding:8px 14px; border-radius:8px; margin-bottom:6px; }
-  .card .scan{ margin:6px 0 0; font-size:0.9rem; color:#1B2A36; }
-  input{ width:280px; padding:8px; margin:8px 0; }
-  @media print { body{ background:#fff; } input, button.controls{ display:none; } }
+  :root{ --cream:#FAF6EC; --ink:#1B2A36; --navy:#0C2F4F; --blue:#14588F; --green:#1E6B3C; --gold:#C9A04F; --gold-deep:#8F6A22; --gold-bright:#E8A92A; --terracotta:#A8321E; --line:rgba(27,42,54,0.14); }
+  *{box-sizing:border-box;}
+  body{ margin:0; background:var(--cream); color:var(--ink); font-family:'Work Sans', sans-serif; }
+
+  header{ background:var(--navy); border-bottom:3px solid var(--gold); color:#fff; padding:18px 24px; display:flex; align-items:center; }
+  header .brand{ display:flex; align-items:center; gap:14px; }
+  header .brand img{ height:48px; width:auto; }
+  header h1{ font-family:'Fraunces'; margin:0; font-size:1.3rem; }
+
+  .site-nav{ background:#fff; border-bottom:1px solid var(--line); padding:10px 24px; display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  .site-nav .nav-label{ font-family:'IBM Plex Mono'; font-size:0.7rem; text-transform:uppercase; color:#8a7a6d; margin-right:4px; }
+  .site-nav a{ display:inline-block; text-decoration:none; color:var(--navy); background:var(--cream); border:1px solid var(--line); padding:7px 14px; border-radius:8px; font-size:0.85rem; font-weight:600; }
+  .site-nav a:hover{ border-color:var(--gold); background:#fff; }
+  .site-nav a.current{ background:var(--navy); color:var(--gold-bright); border-color:var(--navy); pointer-events:none; }
+
+  main{ max-width:1000px; margin:0 auto; padding:24px; }
+  .panel{ background:#fff; border:1px solid var(--line); border-radius:14px; padding:20px; margin-bottom:20px; }
+  .panel h2{ font-family:'Fraunces'; margin:0 0 4px; font-size:1.15rem; }
+  .hint{ font-size:0.85rem; color:#5c6b76; margin:0 0 14px; }
+  .fields{ display:flex; flex-wrap:wrap; gap:16px; align-items:flex-end; }
+  .field{ display:flex; flex-direction:column; gap:4px; }
+  .field label{ font-family:'IBM Plex Mono'; font-size:0.72rem; text-transform:uppercase; color:#8a7a6d; }
+  .field input{ padding:9px 10px; border:1px solid var(--line); border-radius:8px; font-family:'Work Sans'; font-size:0.95rem; }
+  #baseUrl{ width:360px; max-width:100%; font-family:'IBM Plex Mono'; font-size:0.85rem; }
+  #numTables{ width:90px; }
+  .btn-print{ background:var(--green); color:#fff; border:none; padding:11px 20px; border-radius:8px; font-weight:700; cursor:pointer; font-family:'Work Sans'; font-size:0.95rem; }
+  .btn-reset{ background:#fff; color:var(--ink); border:1px solid var(--line); padding:10px 16px; border-radius:8px; font-weight:600; cursor:pointer; font-family:'Work Sans'; font-size:0.85rem; }
+  #warn{ margin:12px 0 0; padding:10px 12px; border-radius:8px; background:#fdf0d5; border:1px solid var(--gold); color:#5a4310; font-size:0.85rem; display:none; }
+  #warn.show{ display:block; }
+
+  .grid{ display:grid; grid-template-columns:repeat(auto-fill,minmax(230px,1fr)); gap:20px; }
+  .card{ background:#fff; border:1px solid var(--line); border-top:5px solid var(--gold); border-radius:14px; padding:16px; text-align:center; break-inside:avoid; page-break-inside:avoid; }
+  .card .logo-wrap{ display:inline-block; background:var(--navy); padding:8px 16px; border-radius:8px; min-height:30px; }
+  .card img.logo{ height:56px; width:auto; display:block; }
+  .card .logo-text{ font-family:'Fraunces'; color:#fff; font-size:1.05rem; line-height:40px; }
+  .card h3{ font-family:'Fraunces'; font-size:2rem; margin:10px 0 6px; color:var(--navy); }
+  .card img.qr{ width:180px; height:180px; display:block; margin:0 auto; }
+  .card .scan{ margin:8px 0 0; font-size:0.95rem; font-weight:600; color:var(--ink); }
+  .card .url{ margin:8px 0 0; font-family:'IBM Plex Mono'; font-size:0.62rem; color:#8a7a6d; word-break:break-all; }
+
+  @media print{
+    @page{ margin:12mm; }
+    body{ background:#fff; }
+    header, .site-nav, .panel, #warn{ display:none !important; }
+    main{ padding:0; max-width:none; }
+    .grid{ grid-template-columns:repeat(2, 1fr); gap:10mm; }
+    .card{ border:1px dashed #999; border-top:5px solid var(--gold); -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+    .card .logo-wrap{ -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  }
 </style>
 </head>
 <body>
-  <h1>Table QR codes</h1>
-  <p>Your live website address, with no slash at the end (e.g. <code>https://brazilian-mood-cafe.vercel.app</code>):</p>
-  <input type="text" id="baseUrl" value="https://YOUR-APP.vercel.app" onchange="render()">
-  <p>Number of tables: <input type="number" id="numTables" value="5" style="width:60px;" onchange="render()"></p>
-  <div class="grid" id="grid"></div>
+  <header>
+    <div class="brand"><img src="logo.png" alt="Brazilian Mood" onerror="this.style.display='none'"><h1>Table QR codes</h1></div>
+  </header>
+  <nav class="site-nav" aria-label="Staff pages">
+    <span class="nav-label">Go to</span>
+    <a href="staff.html">Staff hub</a>
+    <a href="kitchen.html">Kitchen dashboard</a>
+    <a href="admin.html">Menu manager</a>
+    <a href="qr-codes.html" class="current">Table QR codes</a>
+    <a href="index.html?table=1" target="_blank" rel="noopener">Customer menu (table 1) ↗</a>
+  </nav>
+
+  <main>
+    <div class="panel">
+      <h2>Print your table codes</h2>
+      <p class="hint">The website address is filled in automatically from this page. Choose how many tables you have, then print. Each card is a separate table.</p>
+      <div class="fields">
+        <div class="field">
+          <label for="baseUrl">Website address</label>
+          <input type="text" id="baseUrl" oninput="render()" autocomplete="off" spellcheck="false">
+        </div>
+        <div class="field">
+          <label for="numTables">Number of tables</label>
+          <input type="number" id="numTables" value="5" min="1" max="100" oninput="render()">
+        </div>
+        <button class="btn-print" onclick="window.print()">Print QR codes</button>
+        <button class="btn-reset" onclick="resetUrl()" title="Use this page's own address">Reset address</button>
+      </div>
+      <div id="warn"></div>
+    </div>
+
+    <div class="grid" id="grid"></div>
+  </main>
 
 <script>
+const PRODUCTION_HINT = 'https://brazilian-mood-cafe.vercel.app';
+
+function ownOrigin(){
+  const h = location.hostname;
+  if (location.protocol.startsWith('http') && h && h !== 'localhost' && h !== '127.0.0.1') return location.origin;
+  return PRODUCTION_HINT;
+}
+
+function store(key, val){ try { localStorage.setItem(key, val); } catch(e){} }
+function recall(key){ try { return localStorage.getItem(key); } catch(e){ return null; } }
+
+function cleanBase(){
+  let base = document.getElementById('baseUrl').value.trim().replace(/\/+$/, '');
+  // Fix a doubled protocol such as https://https://example.com
+  base = base.replace(/^(https?:\/\/)+(?=https?:\/\/)/i, '');
+  if (base && !/^https?:\/\//i.test(base)) base = 'https://' + base;
+  return base;
+}
+
+function showWarning(base){
+  const warn = document.getElementById('warn');
+  let msg = '';
+  if (/YOUR-APP/i.test(base)) msg = 'Replace the address above with your real website address before printing.';
+  else if (/-git-|-[a-z0-9]{9}-.*\.vercel\.app/i.test(base)) msg = 'This looks like a Vercel preview address, which can change. Use your main address (for example ' + PRODUCTION_HINT + ') so printed codes keep working.';
+  else if (/localhost|127\.0\.0\.1/i.test(base)) msg = 'This is a local address. Customers cannot reach it, so use your live website address.';
+  warn.textContent = msg;
+  warn.classList.toggle('show', !!msg);
+}
+
+function resetUrl(){
+  document.getElementById('baseUrl').value = ownOrigin();
+  store('bm_qr_base', '');
+  render();
+}
+
+function makeCard(i, url){
+  const card = document.createElement('div');
+  card.className = 'card';
+
+  const wrap = document.createElement('div');
+  wrap.className = 'logo-wrap';
+  const logo = document.createElement('img');
+  logo.className = 'logo'; logo.src = 'logo.png'; logo.alt = 'Brazilian Mood';
+  logo.onerror = () => {
+    wrap.textContent = '';
+    const t = document.createElement('span');
+    t.className = 'logo-text'; t.textContent = 'Brazilian Mood';
+    wrap.appendChild(t);
+  };
+  wrap.appendChild(logo);
+
+  const h = document.createElement('h3'); h.textContent = 'Table ' + i;
+
+  const qr = document.createElement('img');
+  qr.className = 'qr'; qr.alt = 'QR code for table ' + i;
+  qr.src = 'https://api.qrserver.com/v1/create-qr-code/?size=300x300&margin=0&data=' + encodeURIComponent(url);
+
+  const scan = document.createElement('p'); scan.className = 'scan'; scan.textContent = 'Scan to see the menu and order';
+  const u = document.createElement('p'); u.className = 'url'; u.textContent = url;
+
+  card.append(wrap, h, qr, scan, u);
+  return card;
+}
+
 function render(){
-  const base = document.getElementById('baseUrl').value.trim().replace(/\/$/, '');
-  const n = parseInt(document.getElementById('numTables').value) || 1;
+  const base = cleanBase();
+  const n = Math.min(100, Math.max(1, parseInt(document.getElementById('numTables').value) || 1));
+  store('bm_qr_base', document.getElementById('baseUrl').value.trim());
+  store('bm_qr_tables', String(n));
+  showWarning(base);
   const grid = document.getElementById('grid');
   grid.innerHTML = '';
-  for (let i = 1; i <= n; i++){
-    const url = `${base}/index.html?table=${i}`;
-    const qrImgSrc = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(url)}`;
-    const div = document.createElement('div');
-    div.className = 'card';
-    div.innerHTML = `<img class="logo" src="logo.png" alt="Brazilian Mood"><h2>Table ${i}</h2><img class="qr" src="${qrImgSrc}" alt="QR code for table ${i}"><p class="scan">Scan to see the menu and order</p><p style="font-size:0.75rem;word-break:break-all;">${url}</p>`;
-    grid.appendChild(div);
-  }
+  for (let i = 1; i <= n; i++) grid.appendChild(makeCard(i, `${base}/index.html?table=${i}`));
 }
-render();
+
+(function init(){
+  const savedBase = recall('bm_qr_base');
+  const savedTables = recall('bm_qr_tables');
+  document.getElementById('baseUrl').value = savedBase || ownOrigin();
+  if (savedTables) document.getElementById('numTables').value = savedTables;
+  render();
+})();
 </script>
 </body>
 </html>
