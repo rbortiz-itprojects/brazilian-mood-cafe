@@ -10,7 +10,8 @@
   :root{
     --cream:#FAF6EC; --ink:#0C2F4F; --green:#1E6B3C; --gold:#E8A92A; --gold-deep:#8F6A22; --terracotta:#8F6A22;
     --line: rgba(46,29,20,0.14);
-    --yellow-bg:#F7DE9A; --red-bg:#EFA69C;
+    --yellow-bg:#FFE27A; --yellow-edge:#D9A400;
+    --red-bg:#F58A7C;    --red-edge:#B3261E;
   }
   *{box-sizing:border-box;}
   body{ margin:0; background:var(--ink); color:var(--cream); font-family:'Work Sans', sans-serif; }
@@ -20,22 +21,37 @@
   }
   header h1{ font-family:'Fraunces', serif; margin:0; font-size:1.4rem; }
   header .clock{ font-family:'IBM Plex Mono'; color:var(--gold); }
+  header .right{ display:flex; align-items:center; gap:16px; }
   header .brand{ display:flex; align-items:center; gap:14px; }
   header .brand img{ height:48px; width:auto; }
+
+  .btn-clear-all{ background:var(--gold); color:var(--ink); border:none; border-radius:8px; padding:10px 16px; font-weight:700; cursor:pointer; font-family:'Work Sans'; font-size:0.9rem; }
+  .btn-clear-all:disabled{ background:transparent; color:rgba(250,246,236,0.5); border:1px solid rgba(250,246,236,0.3); cursor:default; }
+
+  .staff-nav{ display:flex; flex-wrap:wrap; gap:8px; align-items:center; padding:8px 24px; background:rgba(250,246,236,0.06); border-bottom:1px solid rgba(251,246,236,0.12); }
+  .staff-nav span{ font-family:'IBM Plex Mono'; font-size:0.68rem; text-transform:uppercase; color:rgba(250,246,236,0.55); margin-right:4px; }
+  .staff-nav a{ color:var(--cream); text-decoration:none; font-size:0.8rem; font-weight:600; padding:5px 12px; border:1px solid rgba(250,246,236,0.3); border-radius:6px; }
+  .staff-nav a:hover{ border-color:var(--gold); color:var(--gold); }
+  .staff-nav a.current{ background:var(--gold); color:var(--ink); border-color:var(--gold); pointer-events:none; }
+
   .board{
     display:grid; grid-template-columns:repeat(auto-fill, minmax(280px, 1fr));
     gap:16px; padding:20px;
   }
   .ticket{
     background:#fff; color:var(--ink); border-radius:14px; padding:16px;
-    border:2px solid transparent; cursor:pointer; position:relative;
+    border:3px solid transparent; position:relative;
     transition:background 0.4s ease, border-color 0.4s ease;
   }
   .ticket.status-new{ border-color:var(--green); }
   .ticket.status-in_preparation{ border-color:var(--gold); }
-  .ticket.status-in_preparation.warn-yellow{ background:var(--yellow-bg); }
-  .ticket.status-in_preparation.warn-red{ background:var(--red-bg); }
-  .ticket.status-done{ opacity:0.45; }
+  .ticket.status-in_preparation.warn-yellow{ background:var(--yellow-bg); border-color:var(--yellow-edge); }
+  .ticket.status-in_preparation.warn-red{ background:var(--red-bg); border-color:var(--red-edge); animation:pulse 1.6s ease-in-out infinite; }
+  @keyframes pulse{ 0%,100%{ box-shadow:0 0 0 0 rgba(179,38,30,0.0); } 50%{ box-shadow:0 0 0 6px rgba(179,38,30,0.45); } }
+  @media (prefers-reduced-motion: reduce){ .ticket.status-in_preparation.warn-red{ animation:none; } }
+  /* Done tickets fade, but the Clear button stays fully visible */
+  .ticket.status-done{ border-color:#bbb; }
+  .ticket.status-done > :not(.actions){ opacity:0.5; }
 
   .ticket-top{ display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:8px; }
   .table-badge{
@@ -51,39 +67,61 @@
   .status-pill.done{ background:#999; color:#fff; }
 
   .customer{ font-weight:700; margin-bottom:2px; }
-  .timer{ font-family:'IBM Plex Mono'; font-weight:600; font-size:0.9rem; margin-bottom:10px; }
+  .timer-row{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:10px; }
+  .timer{ font-family:'IBM Plex Mono'; font-weight:600; font-size:1.05rem; }
+  .late-tag{ display:none; font-family:'IBM Plex Mono'; font-size:0.68rem; font-weight:600; padding:2px 8px; border-radius:999px; text-transform:uppercase; }
+  .warn-yellow .late-tag{ display:inline-block; background:var(--yellow-edge); color:#fff; }
+  .warn-red .late-tag{ display:inline-block; background:var(--red-edge); color:#fff; }
   ul.items{ list-style:none; margin:0 0 12px; padding:0; }
   ul.items li{ padding:4px 0; border-bottom:1px dashed var(--line); font-size:0.92rem; }
   ul.items li .qty{ font-family:'IBM Plex Mono'; font-weight:600; margin-right:6px; }
   ul.items li .note{ display:block; font-size:0.78rem; color:var(--terracotta); font-style:italic; }
+  .warn-red ul.items li .note, .warn-yellow ul.items li .note{ color:#5a3d00; }
 
   .actions{ display:flex; gap:8px; }
   .actions button{
-    flex:1; border:none; border-radius:8px; padding:10px; font-weight:700; cursor:pointer;
-    font-family:'Work Sans'; font-size:0.85rem;
+    flex:1; border:none; border-radius:8px; padding:12px; font-weight:700; cursor:pointer;
+    font-family:'Work Sans'; font-size:0.9rem;
   }
   .btn-start{ background:var(--gold); color:var(--ink); }
   .btn-done{ background:var(--green); color:#fff; }
-  .btn-none{ background:#eee; color:#999; cursor:default; }
+  .btn-clear{ background:var(--ink); color:#fff; }
 
-  .empty{ text-align:center; padding:80px 20px; color:rgba(251,246,236,0.5); font-family:'Fraunces'; font-size:1.2rem; }
+  .empty{ grid-column:1/-1; text-align:center; padding:80px 20px; color:rgba(251,246,236,0.5); font-family:'Fraunces'; font-size:1.2rem; }
 </style>
 </head>
 <body>
 
 <header>
   <div class="brand"><img src="logo.png" alt="Brazilian Mood"><h1>Kitchen orders</h1></div>
-  <div class="clock" id="clock"></div>
+  <div class="right">
+    <button class="btn-clear-all" id="clearAllBtn" onclick="clearAllDone()">Clear completed</button>
+    <div class="clock" id="clock"></div>
+  </div>
 </header>
+<nav class="staff-nav" aria-label="Staff pages">
+  <span>Go to</span>
+  <a href="staff.html">Staff hub</a>
+  <a href="kitchen.html" class="current">Kitchen dashboard</a>
+  <a href="admin.html">Menu manager</a>
+  <a href="qr-codes.html">Table QR codes</a>
+</nav>
 
 <div class="board" id="board"></div>
 
 <script src="config.js"></script>
 <script>
-let orders = []; // {id, table_number, customer_name, status, created_at, started_at, done_at, items:[...]}
+// ---- Timer thresholds (minutes since "Start preparing" was pressed) ----
+const WARN_YELLOW_MIN = 15;   // tile turns yellow
+const WARN_RED_MIN    = 20;   // tile turns red
+
+let orders = []; // {id, table_number, customer_name, status, created_at, started_at, done_at, cleared_at, items:[...]}
+let lastSignature = '';
+
+function esc(v){ return String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 
 function fmtElapsed(ms){
-  const s = Math.floor(ms/1000);
+  const s = Math.max(0, Math.floor(ms/1000));
   const m = Math.floor(s/60);
   const rem = s%60;
   return `${String(m).padStart(2,'0')}:${String(rem).padStart(2,'0')}`;
@@ -107,65 +145,113 @@ function statusLabel(s){
   return { new: 'New', in_preparation: 'In preparation', done: 'Done' }[s] || s;
 }
 
+function visibleOrders(){
+  const active = orders.filter(o => o.status !== 'done');
+  const done = orders.filter(o => o.status === 'done' && !o.cleared_at).reverse();
+  return { active, done, visible: [...active, ...done] };
+}
+
+// Work out the timer text and warning level for one order
+function timerInfo(o){
+  let warn = '', text = '—', tag = '';
+  if (o.status === 'in_preparation' && o.started_at){
+    const elapsedMs = Date.now() - new Date(o.started_at).getTime();
+    const mins = elapsedMs / 60000;
+    if (mins >= WARN_RED_MIN){ warn = 'warn-red'; tag = `Over ${WARN_RED_MIN} min`; }
+    else if (mins >= WARN_YELLOW_MIN){ warn = 'warn-yellow'; tag = `Over ${WARN_YELLOW_MIN} min`; }
+    text = fmtElapsed(elapsedMs);
+  } else if (o.status === 'done' && o.started_at && o.done_at){
+    text = fmtElapsed(new Date(o.done_at) - new Date(o.started_at)) + ' total';
+  } else if (o.status === 'new'){
+    text = 'waiting to start';
+  }
+  return { warn, text, tag };
+}
+
+// Rebuild the tiles only when the orders actually change, so buttons never
+// disappear from under a tap. Timers and colours are updated in place.
 function render(){
   const board = document.getElementById('board');
-  const active = orders.filter(o => o.status !== 'done');
-  const done = orders.filter(o => o.status === 'done').slice(-6).reverse();
-  const visible = [...active, ...done];
+  const { done, visible } = visibleOrders();
+  const clearBtn = document.getElementById('clearAllBtn');
+  clearBtn.disabled = done.length === 0;
+  clearBtn.textContent = done.length ? `Clear completed (${done.length})` : 'Clear completed';
 
-  if (!visible.length){
-    board.innerHTML = '<div class="empty">No orders right now ☕</div>';
-    return;
-  }
+  const signature = JSON.stringify(visible.map(o => [
+    o.id, o.status, o.table_number, o.customer_name, o.started_at, o.done_at,
+    o.items.map(i => [i.id, i.quantity, i.name_snapshot, i.notes])
+  ]));
 
-  board.innerHTML = visible.map(o => {
-    let warnClass = '';
-    let timerText = '—';
-    if (o.status === 'in_preparation' && o.started_at){
-      const elapsedMs = Date.now() - new Date(o.started_at).getTime();
-      const mins = elapsedMs / 60000;
-      if (mins >= 25) warnClass = 'warn-red';
-      else if (mins >= 15) warnClass = 'warn-yellow';
-      timerText = fmtElapsed(elapsedMs);
-    } else if (o.status === 'done' && o.started_at && o.done_at){
-      timerText = fmtElapsed(new Date(o.done_at) - new Date(o.started_at)) + ' total';
-    } else if (o.status === 'new'){
-      timerText = 'waiting to start';
-    }
-
-    const itemsHtml = o.items.map(it => `
-      <li><span class="qty">${it.quantity}x</span>${it.name_snapshot}
-        ${it.notes ? `<span class="note">Note: ${it.notes}</span>` : ''}
-      </li>`).join('');
-
-    let actionsHtml = '';
-    if (o.status === 'new'){
-      actionsHtml = `<button class="btn-start" onclick="setStatus('${o.id}','in_preparation')">Start preparing</button>`;
-    } else if (o.status === 'in_preparation'){
-      actionsHtml = `<button class="btn-done" onclick="setStatus('${o.id}','done')">Mark as done</button>`;
+  if (signature !== lastSignature){
+    lastSignature = signature;
+    if (!visible.length){
+      board.innerHTML = '<div class="empty">No orders right now ☕</div>';
     } else {
-      actionsHtml = `<button class="btn-none" disabled>Completed</button>`;
-    }
+      board.innerHTML = visible.map(o => {
+        const itemsHtml = o.items.map(it => `
+          <li><span class="qty">${esc(it.quantity)}x</span>${esc(it.name_snapshot)}
+            ${it.notes ? `<span class="note">Note: ${esc(it.notes)}</span>` : ''}
+          </li>`).join('');
 
-    return `<div class="ticket status-${o.status} ${warnClass}">
-      <div class="ticket-top">
-        <span class="table-badge">TABLE ${o.table_number}</span>
-        <span class="status-pill ${o.status}">${statusLabel(o.status)}</span>
-      </div>
-      <div class="customer">${o.customer_name}</div>
-      <div class="timer">${timerText}</div>
-      <ul class="items">${itemsHtml}</ul>
-      <div class="actions">${actionsHtml}</div>
-    </div>`;
-  }).join('');
+        let actionsHtml = '';
+        if (o.status === 'new'){
+          actionsHtml = `<button class="btn-start" onclick="setStatus('${esc(o.id)}','in_preparation')">Start preparing</button>`;
+        } else if (o.status === 'in_preparation'){
+          actionsHtml = `<button class="btn-done" onclick="setStatus('${esc(o.id)}','done')">Mark as done</button>`;
+        } else {
+          actionsHtml = `<button class="btn-clear" onclick="clearOrder('${esc(o.id)}')">Clear this order</button>`;
+        }
+
+        return `<div class="ticket status-${esc(o.status)}" data-id="${esc(o.id)}">
+          <div class="ticket-top">
+            <span class="table-badge">TABLE ${esc(o.table_number)}</span>
+            <span class="status-pill ${esc(o.status)}">${statusLabel(o.status)}</span>
+          </div>
+          <div class="customer">${esc(o.customer_name)}</div>
+          <div class="timer-row"><span class="timer"></span><span class="late-tag"></span></div>
+          <ul class="items">${itemsHtml}</ul>
+          <div class="actions">${actionsHtml}</div>
+        </div>`;
+      }).join('');
+    }
+  }
+  updateTimers();
+}
+
+function updateTimers(){
+  document.querySelectorAll('.ticket[data-id]').forEach(el => {
+    const o = orders.find(x => x.id === el.dataset.id);
+    if (!o) return;
+    const { warn, text, tag } = timerInfo(o);
+    el.classList.toggle('warn-yellow', warn === 'warn-yellow');
+    el.classList.toggle('warn-red', warn === 'warn-red');
+    el.querySelector('.timer').textContent = text;
+    el.querySelector('.late-tag').textContent = tag;
+  });
 }
 
 async function setStatus(id, newStatus){
   const patch = { status: newStatus };
   if (newStatus === 'in_preparation') patch.started_at = new Date().toISOString();
   if (newStatus === 'done') patch.done_at = new Date().toISOString();
-  await supabaseClient.from('orders').update(patch).eq('id', id);
-  // optimistic local update happens via realtime subscription below
+  const { error } = await supabaseClient.from('orders').update(patch).eq('id', id);
+  if (error){ alert('Could not update the order: ' + error.message); return; }
+  loadOrders();
+}
+
+async function clearOrder(id){
+  const { error } = await supabaseClient.from('orders').update({ cleared_at: new Date().toISOString() }).eq('id', id);
+  if (error){ alert('Could not clear the order. Has the cleared_at column been added in Supabase? ' + error.message); return; }
+  loadOrders();
+}
+
+async function clearAllDone(){
+  const ids = orders.filter(o => o.status === 'done' && !o.cleared_at).map(o => o.id);
+  if (!ids.length) return;
+  if (!confirm(`Clear ${ids.length} completed order${ids.length === 1 ? '' : 's'} from the screen?`)) return;
+  const { error } = await supabaseClient.from('orders').update({ cleared_at: new Date().toISOString() }).in('id', ids);
+  if (error){ alert('Could not clear the orders. Has the cleared_at column been added in Supabase? ' + error.message); return; }
+  loadOrders();
 }
 
 function tickClock(){
@@ -173,8 +259,8 @@ function tickClock(){
 }
 setInterval(tickClock, 1000); tickClock();
 
-// Re-render every second so timers move and color thresholds trigger live
-setInterval(render, 1000);
+// Every second: move the timers and trigger the yellow / red colours (tiles are not rebuilt)
+setInterval(updateTimers, 1000);
 
 // Realtime subscription: reload on any order/order_item change
 supabaseClient.channel('kitchen-orders')
@@ -183,7 +269,6 @@ supabaseClient.channel('kitchen-orders')
   .subscribe();
 
 // Fallback: also poll every 10s in case realtime isn't connected
-// (e.g. Replication not enabled yet, or a flaky network)
 setInterval(loadOrders, 10000);
 
 loadOrders();
